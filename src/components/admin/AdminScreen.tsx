@@ -67,12 +67,25 @@ export default function AdminScreen() {
     }
   }, [isLoading, gameState]);
 
-  // 랭킹 파싱
+  // 랭킹 파싱 - 숫자만 입력하면 PLAYER X 형식으로 변환, "/" 는 동점자 구분
+  // 입력 예: "1\n2/3\n4" → ["PLAYER 1", "PLAYER 2/PLAYER 3", "PLAYER 4"]
   const parseRankings = useCallback(() => {
     return rankingsText
       .split('\n')
-      .map((r) => r.trim())
-      .filter((r) => r !== '');
+      .map((line) => line.trim())
+      .filter((line) => line !== '')
+      .map((line) => {
+        // "/" 로 구분된 동점자 처리
+        const players = line.split('/').map((p) => p.trim()).filter((p) => p !== '');
+        const formattedPlayers = players.map((p) => {
+          // 숫자만 입력된 경우 PLAYER X 형식으로 변환
+          if (/^\d+$/.test(p)) {
+            return `PLAYER ${p}`;
+          }
+          return p;
+        });
+        return formattedPlayers.join('/');
+      });
   }, [rankingsText]);
 
   // 라운드 정보 수집
@@ -430,13 +443,14 @@ export default function AdminScreen() {
         <div className={styles.rankingSection}>
           <h3>랭킹 관리</h3>
           <p className={styles.description}>
-            플레이어 순위를 입력합니다. 한 줄에 한 명씩 입력하세요. (1등부터 순서대로)
+            플레이어 순위를 입력합니다. 한 줄에 한 순위씩, 숫자만 입력하세요.<br />
+            동점자는 &quot;/&quot;로 구분합니다. (예: 2/3 → PLAYER 2, 3이 공동 2위)
           </p>
           <div className={styles.inputGroup}>
             <textarea
               value={rankingsText}
               onChange={(e) => setRankingsText(e.target.value)}
-              placeholder={'PLAYER 1\nPLAYER 2\nPLAYER 3\n...'}
+              placeholder={'1\n2/3\n4\n5\n6/7/8\n9\n10\n11\n12'}
               rows={6}
             />
           </div>
